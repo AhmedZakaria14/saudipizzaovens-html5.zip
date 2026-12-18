@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+	<head>
+		<meta charset="UTF-8" />
+		<link rel="icon" type="image/png" href="/assets/photos/napoli-oven-icon.png" />
+		<meta name="generator" content="Hostinger Horizons" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		
+		<script type="module" crossorigin src="/assets/index-27f5b71365e9.js"></script>
+		<link rel="stylesheet" crossorigin href="/assets/index-DrDzCjqy.css">
+		<script type="module">
+window.onerror = (message, source, lineno, colno, errorObj) => {
+	const errorDetails = errorObj ? JSON.stringify({
+		name: errorObj.name,
+		message: errorObj.message,
+		stack: errorObj.stack,
+		source,
+		lineno,
+		colno,
+	}) : null;
+
+	window.parent.postMessage({
+		type: 'horizons-runtime-error',
+		message,
+		error: errorDetails
+	}, '*');
+};
+</script>
+		<script type="module">
+const observer = new MutationObserver((mutations) => {
+	for (const mutation of mutations) {
+		for (const addedNode of mutation.addedNodes) {
+			if (
+				addedNode.nodeType === Node.ELEMENT_NODE &&
+				(
+					addedNode.tagName?.toLowerCase() === 'vite-error-overlay' ||
+					addedNode.classList?.contains('backdrop')
+				)
+			) {
+				handleViteOverlay(addedNode);
+			}
+		}
+	}
+});
+
+observer.observe(document.documentElement, {
+	childList: true,
+	subtree: true
+});
+
+function handleViteOverlay(node) {
+	if (!node.shadowRoot) {
+		return;
+	}
+
+	const backdrop = node.shadowRoot.querySelector('.backdrop');
+
+	if (backdrop) {
+		const overlayHtml = backdrop.outerHTML;
+		const parser = new DOMParser();
+		const doc = parser.parseFromString(overlayHtml, 'text/html');
+		const messageBodyElement = doc.querySelector('.message-body');
+		const fileElement = doc.querySelector('.file');
+		const messageText = messageBodyElement ? messageBodyElement.textContent.trim() : '';
+		const fileText = fileElement ? fileElement.textContent.trim() : '';
+		const error = messageText + (fileText ? ' File:' + fileText : '');
+
+		window.parent.postMessage({
+			type: 'horizons-vite-error',
+			error,
+		}, '*');
+	}
+}
+</script>
+		<script type="module">
+const originalConsoleError = console.error;
+const MATCH_LINE_COL_REGEX = /:(\d+):(\d+)\)?\s*$/; // regex to match the :lineNum:colNum
+const MATCH_AT_REGEX = /^\s*at\s+(?:async\s+)?(?:.*?\s+)?\(?/; // regex to remove the 'at' keyword and any 'async' or function name
+const MATCH_PATH_REGEX = /^\//; // regex to remove the leading slash
+
+function parseStackFrameLine(line) {
+	const lineColMatch = line.match(MATCH_LINE_COL_REGEX);
+	if (!lineColMatch) return null;
+	const [, lineNum, colNum] = lineColMatch;
+	const suffix = `:${lineNum}:${colNum}`;
+	const idx = line.lastIndexOf(suffix);
+	if (idx === -1) return null;
+	const before = line.substring(0, idx);
+	const path = before.replace(MATCH_AT_REGEX, '').trim();
+	if (!path) return null;
+
+	try {
+		const pathname = new URL(path).pathname;
+		const filePath = pathname.replace(MATCH_PATH_REGEX, '') || pathname;
+		return `${filePath}:${lineNum}:${colNum}`;
+	} catch (e) {
+		const filePath = path.replace(MATCH_PATH_REGEX, '') || path;
+		return `${filePath}:${lineNum}:${colNum}`;
+	}
+}
+
+function getFilePathFromStack(stack, skipFrames = 0) {
+	if (!stack || typeof stack !== 'string') return null;
+	const lines = stack.split('\n').slice(1);
+
+	const frames = lines.map(line => parseStackFrameLine(line.replace(/\r$/, ''))).filter(Boolean);
+
+	return frames[skipFrames] ?? null;
+}
+
+console.error = function(...args) {
+	originalConsoleError.apply(console, args);
+
+	let errorString = '';
+	let filePath = null;
+
+	for (let i = 0; i < args.length; i++) {
+		const arg = args[i];
+		if (arg instanceof Error) {
+			filePath = getFilePathFromStack(arg.stack, 0);
+			errorString = `${arg.name}: ${arg.message}`;
+			if (filePath) {
+				errorString = `${errorString} at ${filePath}`;
+			}
+			break;
+		}
+	}
+
+	if (!errorString) {
+		errorString = args.map(arg => typeof arg === 'object' ? JSON.stringify(arg) : String(arg)).join(' ');
+		const stack = new Error().stack;
+		filePath = getFilePathFromStack(stack, 1);
+		if (filePath) {
+			errorString = `${errorString} at ${filePath}`;
+		}
+	}
+
+	window.parent.postMessage({
+		type: 'horizons-console-error',
+		error: errorString
+	}, '*');
+};
+</script>
+		<script type="module">
+const originalFetch = window.fetch;
+
+window.fetch = function(...args) {
+	const url = args[0] instanceof Request ? args[0].url : args[0];
+
+	// Skip WebSocket URLs
+	if (url.startsWith('ws:') || url.startsWith('wss:')) {
+		return originalFetch.apply(this, args);
+	}
+
+	return originalFetch.apply(this, args)
+		.then(async response => {
+			const contentType = response.headers.get('Content-Type') || '';
+
+			// Exclude HTML document responses
+			const isDocumentResponse =
+				contentType.includes('text/html') ||
+				contentType.includes('application/xhtml+xml');
+
+			if (!response.ok && !isDocumentResponse) {
+					const responseClone = response.clone();
+					const errorFromRes = await responseClone.text();
+					const requestUrl = response.url;
+					console.error(`Fetch error from ${requestUrl}: ${errorFromRes}`);
+			}
+
+			return response;
+		})
+		.catch(error => {
+			if (!url.match(/.html?$/i)) {
+				console.error(error);
+			}
+
+			throw error;
+		});
+};
+</script>
+		<script type="module">
+if (window.navigation && window.self !== window.top) {
+	window.navigation.addEventListener('navigate', (event) => {
+		const url = event.destination.url;
+
+		try {
+			const destinationUrl = new URL(url);
+			const destinationOrigin = destinationUrl.origin;
+			const currentOrigin = window.location.origin;
+
+			if (destinationOrigin === currentOrigin) {
+				return;
+			}
+		} catch (error) {
+			return;
+		}
+
+		window.parent.postMessage({
+			type: 'horizons-navigation-error',
+			url,
+		}, '*');
+	});
+}
+</script>
+	
+		<!-- NasharHub footer credit -->
+		<style id="nasharhub-footer-style">
+			.nashar-credit-wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.65rem;margin-top:1.5rem;padding-top:1.25rem;text-align:center;font-family:inherit}
+			.nashar-credit-label{font-size:.875rem;color:inherit;opacity:.72}
+			.nashar-credit-link{display:inline-flex!important;align-items:center;justify-content:center;text-decoration:none!important}
+			.nashar-text{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:.58rem 1.15rem;border-radius:999px;background:linear-gradient(135deg,#22c55e,#15803d);color:#fff!important;font-size:1rem;font-weight:800;line-height:1;letter-spacing:.01em;box-shadow:0 8px 22px rgba(34,197,94,.24);transition:transform .25s ease,box-shadow .25s ease,filter .25s ease}
+			.nashar-credit-link:hover .nashar-text{transform:translateY(-2px);box-shadow:0 12px 28px rgba(34,197,94,.34);filter:brightness(1.06)}
+			.nashar-credit-link:focus-visible{outline:3px solid rgba(34,197,94,.4);outline-offset:4px;border-radius:999px}
+			@media(max-width:480px){.nashar-credit-wrap{gap:.5rem;margin-top:1.1rem;padding-top:1rem}.nashar-credit-label{width:100%;font-size:.8rem}.nashar-text{min-height:38px;padding:.55rem 1rem;font-size:.92rem}}
+		</style>
+	<title>الأفران والمشبات والشوايات | أفران نابولي</title>
+<meta data-initial-seo="true" name="description" content="الأفران والمشبات والشوايات لدى أفران نابولي. تصفّح أفران نابولي والمشبات والشوايات والمدافئ في الرياض.">
+<link data-initial-seo="true" rel="canonical" href="https://napoliovensksa.com/products">
+<meta data-initial-seo="true" property="og:url" content="https://napoliovensksa.com/products">
+<meta data-initial-seo="true" property="og:title" content="الأفران والمشبات والشوايات | أفران نابولي">
+<meta data-initial-seo="true" property="og:description" content="الأفران والمشبات والشوايات لدى أفران نابولي. تصفّح أفران نابولي والمشبات والشوايات والمدافئ في الرياض.">
+<script data-initial-seo="true" type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://napoliovensksa.com/products#webpage","url":"https://napoliovensksa.com/products","name":"الأفران والمشبات والشوايات | أفران نابولي","description":"الأفران والمشبات والشوايات لدى أفران نابولي. تصفّح أفران نابولي والمشبات والشوايات والمدافئ في الرياض.","inLanguage":"ar"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"الرئيسية","item":"https://napoliovensksa.com/"},{"@type":"ListItem","position":2,"name":"الأفران والمشبات والشوايات","item":"https://napoliovensksa.com/products"}]}]}</script>
+<script>
+(function(){
+ const initial=location.pathname;
+ const initialTags=Array.from(document.head.querySelectorAll('[data-initial-seo]'));
+ const clean=()=>{
+   if(location.pathname!==initial){initialTags.forEach(el=>el.remove());observer.disconnect();return}
+   for(const el of initialTags){
+     if(!el.isConnected||el.tagName==='SCRIPT')continue;
+     const key=el.hasAttribute('rel')?'rel':el.hasAttribute('name')?'name':'property';
+     const selector=el.localName+'['+key+'="'+el.getAttribute(key)+'"]:not([data-initial-seo])';
+     if(document.head.querySelector(selector))el.remove();
+   }
+ };
+ const observer=new MutationObserver(clean);
+ observer.observe(document.head,{childList:true,subtree:true});
+ window.addEventListener('popstate',clean);
+ document.addEventListener('click',()=>requestAnimationFrame(clean),true);
+})();
+</script>
+</head>
+	<body>
+		<div id="root"><main dir="rtl" style="max-width:64rem;margin:auto;padding:2rem;line-height:2"><h1>الأفران والمشبات والشوايات | أفران نابولي</h1><p>الأفران والمشبات والشوايات لدى أفران نابولي. تصفّح أفران نابولي والمشبات والشوايات والمدافئ في الرياض.</p><nav aria-label="صفحات الموقع"><a href="/">الرئيسية</a> · <a href="/why-napoli">لماذا تختار أفران نابولي؟</a> · <a href="/about">من نحن</a> · <a href="/contact">التواصل وطلب عرض سعر</a> · <a href="/manufacturing">مراحل تصنيع الأفران</a> · <a href="/testimonials">آراء العملاء</a></nav></main></div>
+	
+		<script id="nasharhub-footer-script">
+		(function(){
+			function applyNasharCredit(){
+				document.querySelectorAll('footer').forEach(function(footer){
+					var links=Array.from(footer.querySelectorAll('a')).filter(function(a){return /nasharhub\.com/i.test(a.href||'');});
+					if(links.length){
+						links.forEach(function(link){
+							link.classList.add('nashar-credit-link');
+							link.setAttribute('aria-label','زيارة موقع NasharHub.com');
+							if(!link.querySelector('.nashar-text')){link.innerHTML='<span class="nashar-text">NasharHub.com</span>';}
+							var parent=link.parentElement;
+							if(parent){
+								parent.classList.add('nashar-credit-wrap');
+								var creditLabel='تم التصميم والتطوير بواسطة';
+								Array.from(parent.children).forEach(function(el){
+									if(el!==link&&/بواسطة|created by/i.test(el.textContent||'')){
+										if(el.textContent!==creditLabel){
+											el.textContent=creditLabel;
+										}
+										el.classList.add('nashar-credit-label');
+									}
+								});
+							}
+						});
+					}else if(!footer.querySelector('.nashar-credit-wrap')){
+						var wrap=document.createElement('div');wrap.className='nashar-credit-wrap';wrap.innerHTML='<span class="nashar-credit-label">تم التصميم والتطوير بواسطة</span><a class="nashar-credit-link" href="https://nasharhub.com/" target="_blank" rel="noopener noreferrer" aria-label="زيارة موقع NasharHub.com"><span class="nashar-text">NasharHub.com</span></a>';
+						var host=footer.querySelector('.container')||footer.firstElementChild||footer;host.appendChild(wrap);
+					}
+				});
+			}
+			applyNasharCredit();
+			var observer=new MutationObserver(applyNasharCredit);observer.observe(document.body,{childList:true,subtree:true});
+		})();
+		</script>
+	</body>
+</html>

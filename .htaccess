@@ -1,6 +1,12 @@
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteBase /
+  RewriteRule ^products/?$ seo-route-products.html [L]
+  RewriteRule ^why-napoli/?$ seo-route-why-napoli.html [L]
+  RewriteRule ^about/?$ seo-route-about.html [L]
+  RewriteRule ^contact/?$ seo-route-contact.html [L]
+  RewriteRule ^manufacturing/?$ seo-route-manufacturing.html [L]
+  RewriteRule ^testimonials/?$ seo-route-testimonials.html [L]
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
   RewriteRule ^ index.html [L]

@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>https://napoliovensksa.com/</loc>
-    <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
-  </url>
+  <url><loc>https://napoliovensksa.com/</loc></url>
+  <url><loc>https://napoliovensksa.com/products</loc></url>
+  <url><loc>https://napoliovensksa.com/why-napoli</loc></url>
+  <url><loc>https://napoliovensksa.com/about</loc></url>
+  <url><loc>https://napoliovensksa.com/contact</loc></url>
+  <url><loc>https://napoliovensksa.com/manufacturing</loc></url>
+  <url><loc>https://napoliovensksa.com/testimonials</loc></url>
 </urlset>
-
